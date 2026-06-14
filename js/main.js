@@ -306,6 +306,10 @@ document.getElementById("reset-view-btn").addEventListener("click", () => {
   controls.update();
 });
 
+// 初始线框
+world.setBlock(2, 0, 0, 0, "wireframe");
+syncRenderers();
+
 // 启动
 animate(performance.now());
 
@@ -316,6 +320,3 @@ bindingRadios.forEach((radio) => {
     player.bindingMode = parseInt(e.target.value, 10);
   });
 });
-
-// 初始线框
-world.setBlock(2, 0, 0, 0, "wireframe");

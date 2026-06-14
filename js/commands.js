@@ -55,6 +55,18 @@ export function executeCommand(cmdStr, player) {
       }
     }
     return true;
+  } else if (command === "list") {
+    // /list : 列出所有已放置的方块
+    const blocks = world.getAllBlocks();
+    if (blocks.length === 0) {
+      alert("当前没有方块。");
+    } else {
+      const lines = blocks.map(
+        (b) => `(${b.x}, ${b.y}, ${b.z}, ${b.w}) ${b.type}`,
+      );
+      alert("当前方块列表：\n" + lines.join("\n"));
+    }
+    return true;
   }
   return false;
 }
