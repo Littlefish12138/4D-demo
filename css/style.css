@@ -141,3 +141,60 @@ body {
   color: #666;
   pointer-events: auto;
 }
+
+/* ---- 移动绑定面板（新增/修改） ---- */
+#binding-panel label {
+  cursor: pointer;
+}
+
+.binding-option {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.info-icon {
+  position: relative;
+  margin-left: 6px;
+  cursor: help;
+  font-style: normal;
+  font-weight: bold;
+  color: #aaa;
+  transition: color 0.2s;
+}
+
+.info-icon:hover {
+  color: #fff;
+}
+
+/* 气泡提示：由于面板在右侧，改为向左展开 */
+.tooltip {
+  position: absolute;
+  right: 100%; /* 向左弹出 */
+  left: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 8px; /* 与图标之间距离 */
+  margin-left: 0;
+  width: 320px;
+  background: #222;
+  color: #eee;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+  pointer-events: none;
+  z-index: 200;
+  white-space: normal;
+}
+
+.info-icon:hover .tooltip {
+  opacity: 1;
+  visibility: visible;
+}

@@ -306,3 +306,11 @@ document.getElementById("reset-view-btn").addEventListener("click", () => {
 
 // 启动
 animate(performance.now());
+
+// ---- 绑定方式切换监听 ----
+const bindingRadios = document.querySelectorAll('input[name="bindingMode"]');
+bindingRadios.forEach((radio) => {
+  radio.addEventListener("change", (e) => {
+    player.bindingMode = parseInt(e.target.value, 10);
+  });
+});

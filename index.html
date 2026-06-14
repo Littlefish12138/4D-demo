@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>4D Space · 超立方体世界 v0.2</title>
     <link rel="stylesheet" href="css/style.css" />
+
+    <!-- MathJax 配置与加载 -->
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]],
+        },
+        svg: {
+          fontCache: "global",
+        },
+      };
+    </script>
+    <script
+      id="MathJax-script"
+      async
+      src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+    ></script>
   </head>
   <body>
     <div id="canvas-container">
@@ -30,6 +48,65 @@
     >
       重置视角
     </button>
+
+    <!-- 移动绑定方式选择 -->
+    <div
+      id="binding-panel"
+      style="
+        position: absolute;
+        top: 50px; /* 紧贴重置按钮下方 */
+        right: 10px; /* 右对齐 */
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        padding: 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        max-width: 260px;
+      "
+    >
+      <div style="font-weight: bold; margin-bottom: 8px">移动绑定方式</div>
+      <div class="binding-option">
+        <input type="radio" name="bindingMode" value="1" id="mode1" checked />
+        <label for="mode1">方式1</label>
+        <span class="info-icon"
+          >ⓘ
+          <div class="tooltip">
+            W/S: 沿 \((\cos\beta\cos\alpha,\cos\beta\sin\alpha,\sin\beta,0)\)<br />
+            A/D: 沿 \((-\sin\alpha,\cos\alpha,0,0)\)<br />
+            Q/E: 沿
+            \((-\sin\beta\cos\alpha,-\sin\beta\sin\alpha,\cos\beta,0)\)<br />
+            Space/Shift: 沿 \((0,0,0,1)\)
+          </div>
+        </span>
+      </div>
+      <div class="binding-option">
+        <input type="radio" name="bindingMode" value="2" id="mode2" />
+        <label for="mode2">方式2</label>
+        <span class="info-icon"
+          >ⓘ
+          <div class="tooltip">
+            W/S: 沿 \((\cos\alpha,\sin\alpha,0,0)\)<br />
+            A/D: 沿 \((-\sin\alpha,\cos\alpha,0,0)\)<br />
+            Q/E: 沿 \((0,0,1,0)\)<br />
+            Space/Shift: 沿 \((0,0,0,1)\)
+          </div>
+        </span>
+      </div>
+      <div class="binding-option">
+        <input type="radio" name="bindingMode" value="3" id="mode3" />
+        <label for="mode3">方式3</label>
+        <span class="info-icon"
+          >ⓘ
+          <div class="tooltip">
+            W/S: 沿 \((1,0,0,0)\)<br />
+            A/D: 沿 \((0,1,0,0)\)<br />
+            Q/E: 沿 \((0,0,1,0)\)<br />
+            Space/Shift: 沿 \((0,0,0,1)\)
+          </div>
+        </span>
+      </div>
+    </div>
 
     <!-- HUD -->
     <div id="hud">
@@ -75,7 +152,7 @@
     <div id="help">
       <div class="help-title">操作</div>
       <div class="help-content">
-        <div>W/S · 沿视线xy投影移动</div>
+        <div>W/S · 沿视线方向移动（取决于绑定方式）</div>
         <div>A/D · 侧移</div>
         <div>Q/E · z轴移动</div>
         <div>Space/Shift · w轴移动</div>
@@ -100,8 +177,8 @@
     <!-- 致谢 -->
     <div id="acknowledgment">
       使用 <a href="https://threejs.org/" target="_blank">Three.js</a> (MIT
-      License) 渲染 · AI辅助编程：Claude (Anthropic) · 4D投影数学推导 ·
-      致谢：Julien Lemoine & Simon Viennot 的拓扑Sprouts研究启发
+      License) 渲染 · AI辅助编程：deepseekV4 Pro · 4D投影数学推导 · 致谢：Julien
+      Lemoine & Simon Viennot 的拓扑Sprouts研究启发
     </div>
   </body>
 </html>
