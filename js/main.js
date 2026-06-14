@@ -237,7 +237,9 @@ function animate(now) {
     canvas.style.cursor = "none";
   }
 
-  movePlayer(player, input, dt);
+  if (!input.cmdActive) {
+    movePlayer(player, input, dt);
+  }
 
   if (input.controlMode === "4d" && !input.cmdActive) {
     const sens = 0.003;

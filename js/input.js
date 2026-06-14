@@ -26,8 +26,8 @@ export function createInput(canvas) {
         e.preventDefault();
         return;
       }
-      // 其他键正常输入，不阻止默认
-      state.keys[e.code] = true;
+      // 指令模式下不记录任何按键
+      // state.keys[e.code] = true;
       return;
     }
 
@@ -125,6 +125,7 @@ export function createInput(canvas) {
 // --- 指令框辅助函数 ---
 function openCommand(state, canvas) {
   state.cmdActive = true;
+  state.keys = {}; //清空可能的移动状态
   document.getElementById("cmd-container").style.display = "flex";
   const input = state.cmdInput;
   if (input) {

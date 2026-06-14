@@ -1,6 +1,7 @@
 // commands.js — 指令处理
 
 import { world } from "./blocks.js";
+import { Vector4 } from "three";
 
 /**
  * 尝试执行指令字符串，返回是否成功（可显示错误）
@@ -41,7 +42,7 @@ export function executeCommand(cmdStr, player) {
       z = parseFloat(sz),
       w = parseFloat(sw);
     if (isNaN(x) || isNaN(y) || isNaN(z) || isNaN(w)) return false;
-    player.position = { x, y, z, w }; // 直接修改位置（忽略碰撞）
+    player.position.set(x, y, z, w);
     if (rest.length >= 3) {
       const [aStr, bStr, gStr] = rest;
       const alpha = (parseFloat(aStr) * Math.PI) / 180;
