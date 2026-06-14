@@ -9,7 +9,7 @@
 }
 
 body {
-  background: #ffffff; /* 投影空间白色背景 */
+  background: #ffffff;
   font-family: "Segoe UI", "PingFang SC", sans-serif;
   overflow: hidden;
   height: 100vh;
@@ -26,7 +26,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: none; /* 隐藏光标 */
+  /* 光标由 JS 根据模式动态设置，不在此处硬编码 */
 }
 
 /* ---- HUD ---- */
@@ -80,7 +80,7 @@ body {
   left: 20px;
   bottom: 30px;
   z-index: 20;
-  display: none; /* 默认隐藏 */
+  display: none;
   align-items: center;
   background: rgba(30, 30, 30, 0.9);
   border: 1px solid #666;

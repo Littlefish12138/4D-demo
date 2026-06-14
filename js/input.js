@@ -1,25 +1,23 @@
-// input.js — 键盘/鼠标输入，Alt切换模式
+// input.js — 键盘/鼠标输入，Alt 切换模式
+// 修复：切换模式时同步指针锁定和光标样式
 
 export function createInput(canvas) {
   const state = {
     keys: {},
-    // 鼠标增量（用于4D视角旋转，需指针锁定）
     dMouseX: 0,
     dMouseY: 0,
     dScroll: 0,
-    // 模式
     controlMode: "4d", // '4d' | '3d'
-    // 指令相关
     cmdActive: false,
-    cmdInput: null, // DOM元素引用，稍后设置
+    cmdInput: null,
   };
 
-  // 键盘
+  // --- 键盘事件 ---
   window.addEventListener("keydown", (e) => {
     // 指令模式下特殊处理
     if (state.cmdActive) {
       if (e.code === "Escape") {
-        closeCommand(state);
+        closeCommand(state, canvas);
         e.preventDefault();
         return;
       }
@@ -36,23 +34,37 @@ export function createInput(canvas) {
     // 普通模式
     state.keys[e.code] = true;
 
-    // Alt 切换
+    // Alt 键切换控制模式
     if (e.code === "AltLeft" || e.code === "AltRight") {
       e.preventDefault();
       state.controlMode = state.controlMode === "4d" ? "3d" : "4d";
-      // 切换时重置增量
+      // 重置增量
       state.dMouseX = 0;
       state.dMouseY = 0;
       state.dScroll = 0;
+
+      // 3D 模式：退出锁定，显示光标
+      if (state.controlMode === "3d") {
+        document.exitPointerLock();
+        canvas.style.cursor = "";
+      }
+      // 4D 模式：请求锁定，隐藏光标（除非指令框开启）
+      else {
+        if (!state.cmdActive) {
+          canvas.requestPointerLock();
+        }
+        canvas.style.cursor = "none";
+      }
     }
 
-    // 打开指令
+    // 打开指令输入框
     if (e.code === "Slash" && !state.cmdActive) {
       e.preventDefault();
       openCommand(state, canvas);
+      return;
     }
 
-    // 防止浏览器快捷键
+    // 阻止常见快捷键的默认行为
     const preventKeys = [
       "KeyW",
       "KeyS",
@@ -64,18 +76,21 @@ export function createInput(canvas) {
       "ShiftLeft",
       "ShiftRight",
     ];
-    if (preventKeys.includes(e.code)) e.preventDefault();
+    if (preventKeys.includes(e.code)) {
+      e.preventDefault();
+    }
   });
 
   window.addEventListener("keyup", (e) => {
     state.keys[e.code] = false;
   });
 
+  // 窗口失去焦点时清除所有按键
   window.addEventListener("blur", () => {
     state.keys = {};
   });
 
-  // 鼠标移动（指针锁定后才有movementX/Y）
+  // --- 鼠标移动（需要指针锁定才产生移动增量）---
   document.addEventListener("mousemove", (e) => {
     if (document.pointerLockElement === canvas) {
       state.dMouseX += e.movementX;
@@ -83,48 +98,54 @@ export function createInput(canvas) {
     }
   });
 
-  // 滚轮
+  // --- 滚轮事件 ---
   window.addEventListener(
     "wheel",
     (e) => {
-      if (state.controlMode === "4d") {
-        state.dScroll += e.deltaY * 0.01; // 累积
+      // 4D 模式下滚轮控制 gamma
+      if (state.controlMode === "4d" && !state.cmdActive) {
         e.preventDefault();
+        state.dScroll += e.deltaY * 0.01;
       }
-      // 3D模式下让OrbitControls处理，不阻止
+      // 3D 模式下滚轮交给 OrbitControls，不阻止
     },
     { passive: false },
   );
 
-  // 点击画布请求锁定（用于4D模式鼠标控制）
+  // --- 画布点击：请求指针锁定（仅4D模式）---
   canvas.addEventListener("click", () => {
-    if (state.controlMode === "4d") {
+    if (state.controlMode === "4d" && !state.cmdActive) {
       canvas.requestPointerLock();
     }
   });
 
-  // 失去锁定时不做特别处理
-
   return state;
 }
 
+// --- 指令框辅助函数 ---
 function openCommand(state, canvas) {
   state.cmdActive = true;
-  const input = state.cmdInput;
-  if (!input) return;
   document.getElementById("cmd-container").style.display = "flex";
-  input.value = "";
-  input.focus();
-  document.exitPointerLock(); // 退出锁定以便输入
+  const input = state.cmdInput;
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+  // 退出锁定并显示光标以便输入
+  document.exitPointerLock();
+  canvas.style.cursor = "";
 }
 
-function closeCommand(state) {
+function closeCommand(state, canvas) {
   state.cmdActive = false;
   document.getElementById("cmd-container").style.display = "none";
-  // 重新锁定（如果处于4D模式）
+  // 根据当前模式恢复光标状态
   if (state.controlMode === "4d") {
-    const canvas = document.getElementById("main-canvas");
     canvas.requestPointerLock();
+    canvas.style.cursor = "none";
+  } else {
+    // 3D 模式不需要锁定，但需确保光标可见（可能已被其他操作隐藏）
+    canvas.style.cursor = "";
   }
 }
 
@@ -133,8 +154,8 @@ function submitCommand(state) {
   if (!input) return;
   const cmd = input.value.trim();
   if (cmd.length > 0) {
-    // 通过自定义事件或全局函数执行命令，这里用window.dispatchEvent
     window.dispatchEvent(new CustomEvent("command", { detail: cmd }));
   }
-  closeCommand(state);
+  // 提交后关闭指令框
+  closeCommand(state, document.getElementById("main-canvas"));
 }
