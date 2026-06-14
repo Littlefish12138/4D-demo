@@ -1,6 +1,8 @@
 // vec4.js — 4D向量运算、正交基底(u,v,w)、透视投影
 // 遵照设定文档推导
 
+import * as THREE from "three";
+
 // 基本运算
 export const vec4 = (x, y, z, w) => ({ x, y, z, w });
 export const add = (a, b) => vec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
