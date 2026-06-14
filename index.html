@@ -4,20 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>4D Space · 超立方体世界 v0.2</title>
-    <!--
-        创造性说明：
-        - 实现四维空间到三维超平面的透视投影，严格按照推导的正交基底(u,v,w)进行坐标映射。
-        - 模拟四维生物的视觉：相机在4D空间移动，通过w轴移动、视线方向调整观察4D结构。
-        - 提供两种方块(tesseract/wireframe)，可交互式放置/传送，构建四维世界。
-        - 采用凸包算法渲染实心超立方体的三维胞，结合深度遮挡和线框叠加展示内部结构。
-        - 核心数学：4D球坐标视线方向、Gram-Schmidt正交基底、透视投影缩放、4D碰撞检测。
-    -->
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <div id="canvas-container">
       <canvas id="main-canvas"></canvas>
     </div>
+
+    <!-- 重置视角按钮 -->
+    <button
+      id="reset-view-btn"
+      style="
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 100;
+        padding: 6px 14px;
+        background: #333;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+      "
+    >
+      重置视角
+    </button>
 
     <!-- HUD -->
     <div id="hud">

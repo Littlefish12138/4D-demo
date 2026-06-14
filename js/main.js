@@ -22,15 +22,17 @@ renderer.setClearColor(0xffffff);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xffffff);
 
-// 3D 观察相机
+// 3D 观察相机 — Z 轴向上
 const camera3D = new THREE.PerspectiveCamera(
   55,
   innerWidth / innerHeight,
   0.1,
   100,
 );
-camera3D.position.set(0, 0, 9);
+camera3D.up.set(0, 0, 1); // Z 轴向上
+camera3D.position.set(5, -8, 4); // 初始位置
 camera3D.lookAt(0, 0, 0);
+
 const controls = new OrbitControls(camera3D, renderer.domElement);
 controls.target.set(0, 0, 0);
 controls.enableDamping = true;
@@ -39,7 +41,7 @@ controls.minDistance = 1;
 controls.maxDistance = 40;
 controls.enabled = false; // 默认禁用，4D 模式
 
-// 场景辅助坐标轴
+// 场景辅助坐标轴（Z 向上，Y 向前，X 向右）
 function addAxis(color, from, to) {
   const g = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(...from),
@@ -50,9 +52,42 @@ function addAxis(color, from, to) {
     new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.4 }),
   );
 }
+// X 轴：红色，左右
 scene.add(addAxis(0xff8888, [-5, 0, 0], [5, 0, 0]));
+// Y 轴：绿色，前后
 scene.add(addAxis(0x88ff88, [0, -5, 0], [0, 5, 0]));
+// Z 轴：蓝色，上下
 scene.add(addAxis(0x8888ff, [0, 0, -5], [0, 0, 5]));
+
+// ---- 轴标签 Sprite ----
+function makeLabelSprite(text, color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  ctx.font = "bold 48px Arial";
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 32, 32);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(0.5, 0.5, 1);
+  return sprite;
+}
+
+const labelX = makeLabelSprite("X", "#ff8888");
+labelX.position.set(5.2, 0, 0);
+scene.add(labelX);
+
+const labelY = makeLabelSprite("Y", "#88ff88");
+labelY.position.set(0, 5.2, 0);
+scene.add(labelY);
+
+const labelZ = makeLabelSprite("Z", "#8888ff");
+labelZ.position.set(0, 0, 5.2);
+scene.add(labelZ);
 
 // ---- 玩家 ----
 const player = createPlayer();
@@ -82,7 +117,6 @@ const modeText = document.getElementById("mode-text");
 const blockRenderers = [];
 
 function syncRenderers() {
-  // 移除多余的渲染对象
   while (blockRenderers.length > world.blocks.size) {
     const obj = blockRenderers.pop();
     if (obj.mesh) {
@@ -98,7 +132,6 @@ function syncRenderers() {
     if (i < blockRenderers.length) {
       const old = blockRenderers[i];
       if (old.type !== block.type) {
-        // 类型改变，重建
         if (old.mesh) {
           scene.remove(old.mesh);
           old.mesh.geometry.dispose();
@@ -119,19 +152,17 @@ function createRendererForBlock(block) {
   const obj = { type: block.type, vertices, edges };
 
   if (block.type === "tesseract") {
-    // 深灰色实心 (原为白色)
     const mesh = new THREE.Mesh(
-      new THREE.BufferGeometry(), // 占位，每帧更新
+      new THREE.BufferGeometry(),
       new THREE.MeshBasicMaterial({ color: 0x444444, side: THREE.DoubleSide }),
     );
     scene.add(mesh);
-    // 黑色加粗线框
     const pos = new Float32Array(edges.length * 2 * 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const line = new THREE.LineSegments(
       lineGeo,
-      new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 }), // 线宽 2
+      new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 }),
     );
     scene.add(line);
     obj.mesh = mesh;
@@ -139,13 +170,12 @@ function createRendererForBlock(block) {
     obj.lineGeo = lineGeo;
     obj.positions = pos;
   } else {
-    // 蓝色加粗线框
     const pos = new Float32Array(edges.length * 2 * 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const line = new THREE.LineSegments(
       lineGeo,
-      new THREE.LineBasicMaterial({ color: 0x0088ff, linewidth: 2 }), // 线宽 2
+      new THREE.LineBasicMaterial({ color: 0x0088ff, linewidth: 2 }),
     );
     scene.add(line);
     obj.line = line;
@@ -155,7 +185,6 @@ function createRendererForBlock(block) {
   return obj;
 }
 
-// ---- 辅助函数：更新实心方块（原本在 renderer.js 但这里直接集成）----
 function updateTesseractMeshInternal(obj, cam, d, basis) {
   const vs = obj.vertices;
   const proj = [];
@@ -200,19 +229,16 @@ function animate(now) {
 
   let dt = (now - lastTime) / 1000;
   lastTime = now;
-  if (dt > 0.1) dt = 0.1; // 防止帧跳跃
+  if (dt > 0.1) dt = 0.1;
 
-  // 同步光标样式（双保险）
   if (input.cmdActive || input.controlMode === "3d") {
     canvas.style.cursor = "";
   } else {
     canvas.style.cursor = "none";
   }
 
-  // 移动玩家
   movePlayer(player, input, dt);
 
-  // 4D 视角旋转处理
   if (input.controlMode === "4d" && !input.cmdActive) {
     const sens = 0.003;
     player.alpha += input.dMouseX * sens;
@@ -226,10 +252,8 @@ function animate(now) {
     input.dScroll = 0;
   }
 
-  // OrbitControls 启用/禁用
   controls.enabled = input.controlMode === "3d";
 
-  // 更新 HUD
   hudPosX.textContent = player.position.x.toFixed(2);
   hudPosY.textContent = player.position.y.toFixed(2);
   hudPosZ.textContent = player.position.z.toFixed(2);
@@ -239,11 +263,9 @@ function animate(now) {
   hudGamma.textContent = ((player.gamma * 180) / Math.PI).toFixed(1) + "°";
   modeText.textContent = input.controlMode === "4d" ? "4D视角" : "3D视图";
 
-  // 计算投影参数
   const d = viewDirection(player.alpha, player.beta, player.gamma);
   const basis = projectionBasis(player.alpha, player.beta, player.gamma);
 
-  // 更新所有方块渲染
   for (const obj of blockRenderers) {
     if (obj.type === "tesseract") {
       updateTesseractMeshInternal(obj, player, d, basis);
@@ -272,6 +294,14 @@ window.addEventListener("resize", () => {
   camera3D.aspect = innerWidth / innerHeight;
   camera3D.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---- 重置视角按钮功能 ----
+document.getElementById("reset-view-btn").addEventListener("click", () => {
+  // 恢复到初始相机位置和目标
+  camera3D.position.set(5, -8, 4);
+  controls.target.set(0, 0, 0);
+  controls.update();
 });
 
 // 启动
