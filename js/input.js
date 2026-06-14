@@ -98,14 +98,14 @@ export function createInput(canvas) {
     }
   });
 
-  // --- 滚轮事件 ---
+  // --- 滚轮事件（灵敏度降低：0.01 → 0.003）---
   window.addEventListener(
     "wheel",
     (e) => {
       // 4D 模式下滚轮控制 gamma
       if (state.controlMode === "4d" && !state.cmdActive) {
         e.preventDefault();
-        state.dScroll += e.deltaY * 0.01;
+        state.dScroll += e.deltaY * 0.0003; // ← 修改此处
       }
       // 3D 模式下滚轮交给 OrbitControls，不阻止
     },

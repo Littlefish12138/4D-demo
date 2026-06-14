@@ -119,19 +119,19 @@ function createRendererForBlock(block) {
   const obj = { type: block.type, vertices, edges };
 
   if (block.type === "tesseract") {
-    // 白色实心
+    // 深灰色实心 (原为白色)
     const mesh = new THREE.Mesh(
       new THREE.BufferGeometry(), // 占位，每帧更新
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0x444444, side: THREE.DoubleSide }),
     );
     scene.add(mesh);
-    // 黑色线框
+    // 黑色加粗线框
     const pos = new Float32Array(edges.length * 2 * 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const line = new THREE.LineSegments(
       lineGeo,
-      new THREE.LineBasicMaterial({ color: 0x000000 }),
+      new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 }), // 线宽 2
     );
     scene.add(line);
     obj.mesh = mesh;
@@ -139,13 +139,13 @@ function createRendererForBlock(block) {
     obj.lineGeo = lineGeo;
     obj.positions = pos;
   } else {
-    // 蓝色线框
+    // 蓝色加粗线框
     const pos = new Float32Array(edges.length * 2 * 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const line = new THREE.LineSegments(
       lineGeo,
-      new THREE.LineBasicMaterial({ color: 0x0088ff }),
+      new THREE.LineBasicMaterial({ color: 0x0088ff, linewidth: 2 }), // 线宽 2
     );
     scene.add(line);
     obj.line = line;

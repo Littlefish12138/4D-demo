@@ -23,8 +23,15 @@ export function executeCommand(cmdStr, player) {
       w = parseFloat(sw);
     // 检查是否为整数（且不能有小数部分）
     if (![sx, sy, sz, sw].every((s) => /^-?\d+$/.test(s))) return false;
-    if (!["tesseract", "wireframe"].includes(type)) return false;
-    return world.setBlock(x, y, z, w, type);
+
+    // 允许 air 类型
+    if (type === "air") {
+      return world.removeBlock(x, y, z, w);
+    } else if (type === "tesseract" || type === "wireframe") {
+      return world.setBlock(x, y, z, w, type);
+    } else {
+      return false;
+    }
   } else if (command === "teleport") {
     // /teleport x y z w [α β γ]
     if (parts.length < 5) return false;

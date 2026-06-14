@@ -23,6 +23,8 @@ export function createPlayer() {
  * @param {number} dt     - 帧间隔(秒)
  */
 export function movePlayer(player, input, dt) {
+  if (input.cmdActive) return; // ← 添加这一行
+
   const speedForward = 4.0; // W/S方向速度
   const speedSide = 3.0; // 其他方向速度
 

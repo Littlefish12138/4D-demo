@@ -25,6 +25,20 @@ class BlockWorld {
     return true;
   }
 
+  /**
+   * 移除方块（用于 /setblock air）
+   * @param {number} x - 整数
+   * @param {number} y - 整数
+   * @param {number} z - 整数
+   * @param {number} w - 整数
+   * @returns {boolean} 是否真正删除了一个方块
+   */
+  removeBlock(x, y, z, w) {
+    if (![x, y, z, w].every(Number.isInteger)) return false;
+    const key = `${x},${y},${z},${w}`;
+    return this.blocks.delete(key);
+  }
+
   /** 获取所有实心方块（用于碰撞检测） */
   getSolidBlocks() {
     const solids = [];
