@@ -1,170 +1,68 @@
-// ============================================================
-// vec4.js — 四维向量运算与 4D→3D 透视投影
-// ============================================================
+// vec4.js — 4D向量运算、正交基底(u,v,w)、透视投影
+// 遵照设定文档推导
 
-/**
- * 创建一个 4D 向量
- * @param {number} x
- * @param {number} y
- * @param {number} z
- * @param {number} w
- * @returns {{x:number, y:number, z:number, w:number}}
- */
-export function vec4(x, y, z, w) {
-  return { x, y, z, w };
-}
-
-/** 向量加法 */
-export function add(a, b) {
-  return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z, w: a.w + b.w };
-}
-
-/** 向量减法 */
-export function sub(a, b) {
-  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z, w: a.w - b.w };
-}
-
-/** 标量乘法 */
-export function scale(v, s) {
-  return { x: v.x * s, y: v.y * s, z: v.z * s, w: v.w * s };
-}
-
-/** 点积 */
-export function dot(a, b) {
-  return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-}
-
-/** 欧几里得范数 */
-export function norm(v) {
-  return Math.sqrt(dot(v, v));
-}
-
-/** 单位化 */
-export function normalize(v) {
+// 基本运算
+export const vec4 = (x, y, z, w) => ({ x, y, z, w });
+export const add = (a, b) => vec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+export const sub = (a, b) => vec4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+export const scale = (v, s) => vec4(v.x * s, v.y * s, v.z * s, v.w * s);
+export const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+export const norm = (v) => Math.sqrt(dot(v, v));
+export const normalize = (v) => {
   const n = norm(v);
-  if (n < 1e-12) return { x: 0, y: 0, z: 0, w: 0 };
-  return scale(v, 1 / n);
-}
+  return n < 1e-12 ? vec4(0, 0, 0, 0) : scale(v, 1 / n);
+};
 
 /**
- * 从球坐标 (α, β, γ) 计算 4D 视线方向单位向量
- *
- * 公式: d = (cosγ·cosβ·cosα, cosγ·cosβ·sinα, cosγ·sinβ, sinγ)
- *
- * @param {number} alpha - 绕 zw 超平面的第一个角度 (弧度)
- * @param {number} beta  - 仰角 (弧度)
- * @param {number} gamma - 进入第四维的角度 (弧度)
- * @returns {{x:number, y:number, z:number, w:number}} 单位视线方向
+ * 视线方向（单位球坐标）
+ * d = (cosγ cosβ cosα, cosγ cosβ sinα, cosγ sinβ, sinγ)
  */
 export function viewDirection(alpha, beta, gamma) {
-  const cosG = Math.cos(gamma);
-  const sinG = Math.sin(gamma);
-  const cosB = Math.cos(beta);
-  const sinB = Math.sin(beta);
-  const cosA = Math.cos(alpha);
-  const sinA = Math.sin(alpha);
-
-  return {
-    x: cosG * cosB * cosA,
-    y: cosG * cosB * sinA,
-    z: cosG * sinB,
-    w: sinG,
-  };
+  const ca = Math.cos(alpha),
+    sa = Math.sin(alpha);
+  const cb = Math.cos(beta),
+    sb = Math.sin(beta);
+  const cg = Math.cos(gamma),
+    sg = Math.sin(gamma);
+  return vec4(cg * cb * ca, cg * cb * sa, cg * sb, sg);
 }
 
 /**
- * 使用 Gram-Schmidt 正交化构造 3D 投影超平面的标准正交基
- *
- * 给定 4D 单位视线方向 d，构造 {u1, u2, u3} 使得:
- *   {u1, u2, u3, d} 是 R⁴ 的一组标准正交基
- *
- * 设计约定:
- *   u2 → "上方" (优先对齐 w 轴)
- *   u1 → "右方" (优先对齐 x 轴)
- *   u3 → "前方" (由正交性确定)
- *
- * @param {{x:number,y:number,z:number,w:number}} d - 视线方向单位向量
- * @returns {{u1:object, u2:object, u3:object}} 正交基
+ * 正交基底 (u, v, w) 张成投影超平面
+ * 满足 {d, u, v, w} 构成 R⁴ 标准正交基
  */
-export function buildOrthoBasis(d) {
-  // --- u2: "上"方向，优先对齐 w 轴 (0,0,0,1) ---
-  let u2 = gramSchmidtStep({ x: 0, y: 0, z: 0, w: 1 }, [d]);
-  if (norm(u2) < 1e-8) {
-    // d 平行于 w 轴，改用 z 轴
-    u2 = gramSchmidtStep({ x: 0, y: 0, z: 1, w: 0 }, [d]);
-  }
-  u2 = normalize(u2);
+export function projectionBasis(alpha, beta, gamma) {
+  const ca = Math.cos(alpha),
+    sa = Math.sin(alpha);
+  const cb = Math.cos(beta),
+    sb = Math.sin(beta);
+  const cg = Math.cos(gamma),
+    sg = Math.sin(gamma);
 
-  // --- u1: "右"方向，优先对齐 x 轴 (1,0,0,0) ---
-  let u1 = gramSchmidtStep({ x: 1, y: 0, z: 0, w: 0 }, [d, u2]);
-  if (norm(u1) < 1e-8) {
-    u1 = gramSchmidtStep({ x: 0, y: 1, z: 0, w: 0 }, [d, u2]);
-  }
-  u1 = normalize(u1);
-
-  // --- u3: 剩余正交方向 ---
-  let u3 = gramSchmidtStep({ x: 0, y: 0, z: 1, w: 0 }, [d, u1, u2]);
-  if (norm(u3) < 1e-8) {
-    u3 = gramSchmidtStep({ x: 0, y: 0, z: 0, w: 1 }, [d, u1, u2]);
-  }
-  u3 = normalize(u3);
-
-  return { u1, u2, u3 };
-}
-
-/**
- * Gram-Schmidt 单步: v 减去它在已有正交向量上的投影
- * @param {object} v - 待正交化的向量
- * @param {object[]} existing - 已有正交单位向量列表
- * @returns {object} 正交化后的向量 (未归一化)
- */
-function gramSchmidtStep(v, existing) {
-  let result = { x: v.x, y: v.y, z: v.z, w: v.w };
-  for (const e of existing) {
-    const proj = dot(result, e);
-    result = sub(result, scale(e, proj));
-  }
-  return result;
+  const u = vec4(sa, -ca, 0, 0);
+  const v = vec4(-sb * ca, -sb * sa, cb, 0);
+  const w = vec4(-sg * cb * ca, -sg * cb * sa, -sg * sb, cg);
+  return { u, v, w };
 }
 
 /**
  * 4D → 3D 透视投影
- *
- * 几何意义:
- *   相机在 4D 空间中的位置 C，视线方向 d，
- *   投影超平面 (3D 视网膜) 由 {u1, u2, u3} 张成，距离相机 focalLength。
- *   对于 4D 空间中的点 P，光线从 P 穿过 C，在投影超平面上留下像点。
- *
- * @param {{x,y,z,w}} point4D     - 待投影的 4D 点
- * @param {{x,y,z,w}} camera4D    - 4D 相机位置
- * @param {{x,y,z,w}} d           - 视线方向单位向量
- * @param {{u1,u2,u3}} basis      - 投影超平面正交基
- * @param {number} focalLength    - 焦距 (投影距离)
- * @returns {{x:number, y:number, z:number, depth:number}|null}
- *          投影后的 3D 坐标，或 null (点在相机后方/无穷远)
+ * @param {vec4} point   - 4D点
+ * @param {vec4} camera  - 投影中心
+ * @param {vec4} d       - 视线方向单位向量
+ * @param {object} basis - {u, v, w} 正交基底
+ * @param {number} f     - 焦距
+ * @returns {THREE.Vector3|null} 投影后的3D坐标，或在相机后方时返回null
  */
-export function project4Dto3D(point4D, camera4D, d, basis, focalLength) {
-  const { u1, u2, u3 } = basis;
-
-  // 从相机到目标点的 4D 向量
-  const v = sub(point4D, camera4D);
-
-  // 深度: 在视线方向上的分量 (点积)
+export function project(point, camera, d, basis, f) {
+  const v = sub(point, camera);
   const depth = dot(v, d);
+  if (depth < 1e-6) return null; // 在后方或重叠
 
-  // 裁剪: 点在相机后方或恰在相机上
-  if (depth < 1e-6) {
-    return null;
-  }
-
-  // 透视缩放因子
-  const factor = focalLength / depth;
-
-  // 投影到 3D 超平面坐标
-  return {
-    x: dot(v, u1) * factor,
-    y: dot(v, u2) * factor,
-    z: dot(v, u3) * factor,
-    depth: depth,
-  };
+  const factor = f / depth;
+  return new THREE.Vector3(
+    dot(v, basis.u) * factor,
+    dot(v, basis.v) * factor,
+    dot(v, basis.w) * factor,
+  );
 }

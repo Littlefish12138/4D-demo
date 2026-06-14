@@ -1,62 +1,98 @@
-// ============================================================
-// player.js — 4D 相机状态
-// ============================================================
+// player.js — 4D相机状态、移动与碰撞
 
-/**
- * 创建 4D 相机初始状态
- *
- * 初始位置: (0, 0, 0, -4) — 在 w 轴负方向，距离原点 4 单位
- * 初始角度: α=0.4, β=0.3, γ=0.5 — 非退化的斜视角
- *
- * @returns {object} 相机状态
- */
+import { vec4, add, scale, normalize } from "./vec4.js";
+import { world } from "./blocks.js";
+
+/** 碰撞箱半边长 */
+const COLLISION_HALF = 0.4;
+
+/** 创建初始相机 */
 export function createPlayer() {
   return {
-    position: { x: 0, y: 0, z: 0, w: -4 },
-    alpha: 0.4, // 弧度
-    beta: 0.3, // 弧度
-    gamma: 0.5, // 弧度
+    position: vec4(0, 0, 0, 0),
+    alpha: 0,
+    beta: 0,
+    gamma: 0,
   };
 }
 
 /**
- * 根据输入更新相机状态
- *
- * @param {object} player   - 相机状态 (原地修改)
- * @param {object} input    - 输入状态 (来自 input.js)
- * @param {number} dt       - 帧间隔 (秒)
+ * 移动相机
+ * @param {object} player - 相机对象 (直接修改)
+ * @param {object} input  - 输入状态
+ * @param {number} dt     - 帧间隔(秒)
  */
-export function updatePlayer(player, input, dt) {
-  const moveSpeed = 2.5; // 移动速度: 单位/秒
-  const angleSpeed = 1.2; // 转角速度: 弧度/秒
+export function movePlayer(player, input, dt) {
+  const speedForward = 4.0; // W/S方向速度
+  const speedSide = 3.0; // 其他方向速度
 
-  // --- 4D 移动 (沿全局基向量) ---
-  const dist = moveSpeed * dt;
+  const ca = Math.cos(player.alpha);
+  const sa = Math.sin(player.alpha);
+  const cb = Math.cos(player.beta);
+  const sb = Math.sin(player.beta);
 
-  if (input.keys["KeyW"]) player.position.x += dist;
-  if (input.keys["KeyS"]) player.position.x -= dist;
-  if (input.keys["KeyA"]) player.position.y += dist;
-  if (input.keys["KeyD"]) player.position.y -= dist;
-  if (input.keys["KeyZ"]) player.position.z += dist;
-  if (input.keys["KeyX"]) player.position.z -= dist;
-  if (input.keys["KeyQ"]) player.position.w += dist;
-  if (input.keys["KeyE"]) player.position.w -= dist;
+  // 方向向量
+  const forward = vec4(cb * ca, cb * sa, sb, 0); // W/S方向
+  const right = vec4(-sa, ca, 0, 0); // A/D方向
+  const up = vec4(0, 0, 1, 0); // Q/E方向
+  const wDir = vec4(0, 0, 0, 1); // Space/Shift方向
 
-  // --- 视线角度调整 ---
-  const dAngle = angleSpeed * dt;
+  // 计算移动增量
+  let delta = vec4(0, 0, 0, 0);
+  if (input.keys["KeyW"]) delta = add(delta, scale(forward, speedForward * dt));
+  if (input.keys["KeyS"])
+    delta = add(delta, scale(forward, -speedForward * dt));
+  if (input.keys["KeyA"]) delta = add(delta, scale(right, speedSide * dt));
+  if (input.keys["KeyD"]) delta = add(delta, scale(right, -speedSide * dt));
+  if (input.keys["KeyQ"]) delta = add(delta, scale(up, speedSide * dt));
+  if (input.keys["KeyE"]) delta = add(delta, scale(up, -speedSide * dt));
+  if (input.keys["Space"]) delta = add(delta, scale(wDir, speedSide * dt));
+  if (input.keys["ShiftLeft"] || input.keys["ShiftRight"])
+    delta = add(delta, scale(wDir, -speedSide * dt));
 
-  if (input.keys["KeyI"]) player.alpha += dAngle;
-  if (input.keys["KeyK"]) player.alpha -= dAngle;
-  if (input.keys["KeyL"]) player.beta += dAngle;
-  if (input.keys["KeyJ"]) player.beta -= dAngle;
-  if (input.keys["KeyO"]) player.gamma += dAngle;
-  if (input.keys["KeyU"]) player.gamma -= dAngle;
-
-  // 裁剪 gamma 以避免 gimbal lock 附近的不稳定
-  const GAMMA_MAX = Math.PI / 2 - 0.02;
-  player.gamma = clamp(player.gamma, -GAMMA_MAX, GAMMA_MAX);
+  // 碰撞检测
+  const newPos = add(player.position, delta);
+  const solidBlocks = world.getSolidBlocks();
+  if (!checkCollision(newPos, solidBlocks)) {
+    player.position = newPos;
+  }
+  // 若碰撞，位置不变（简单阻止）
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
+/**
+ * 碰撞检测：相机碰撞箱与实心方块的4D AABB相交
+ */
+function checkCollision(pos, solidBlocks) {
+  const min = [
+    pos.x - COLLISION_HALF,
+    pos.y - COLLISION_HALF,
+    pos.z - COLLISION_HALF,
+    pos.w - COLLISION_HALF,
+  ];
+  const max = [
+    pos.x + COLLISION_HALF,
+    pos.y + COLLISION_HALF,
+    pos.z + COLLISION_HALF,
+    pos.w + COLLISION_HALF,
+  ];
+
+  for (const block of solidBlocks) {
+    // 方块范围：x±0.5, y±0.5, z±0.5, w..w+1
+    const bMin = [block.x - 0.5, block.y - 0.5, block.z - 0.5, block.w];
+    const bMax = [block.x + 0.5, block.y + 0.5, block.z + 0.5, block.w + 1];
+
+    if (
+      intervalsOverlap(min[0], max[0], bMin[0], bMax[0]) &&
+      intervalsOverlap(min[1], max[1], bMin[1], bMax[1]) &&
+      intervalsOverlap(min[2], max[2], bMin[2], bMax[2]) &&
+      intervalsOverlap(min[3], max[3], bMin[3], bMax[3])
+    ) {
+      return true; // 相交
+    }
+  }
+  return false;
+}
+
+function intervalsOverlap(aMin, aMax, bMin, bMax) {
+  return aMax > bMin && bMax > aMin;
 }

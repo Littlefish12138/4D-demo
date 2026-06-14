@@ -1,100 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>四维空间可视化 — 超立方体线框</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>4D Space · 超立方体世界 v0.2</title>
     <!--
         创造性说明：
-        本项目实现了四维空间到三维"视网膜"的透视投影，模拟四维生物的眼睛。
-        用户通过键盘在四个基向量方向上移动4D相机，通过I/K、J/L、U/O键
-        调整视线方向（4D球坐标的三个角度α,β,γ），用鼠标旋转观察3D投影结果。
-        核心创新在于：将4D→3D透视投影的数学推导完整实现，并通过
-        Gram-Schmidt正交化构造投影超平面的标准正交基{u1,u2,u3,d}。
-        参考：四维球坐标参数化、4D透视投影几何、超立方体(tesseract)的图论结构。
+        - 实现四维空间到三维超平面的透视投影，严格按照推导的正交基底(u,v,w)进行坐标映射。
+        - 模拟四维生物的视觉：相机在4D空间移动，通过w轴移动、视线方向调整观察4D结构。
+        - 提供两种方块(tesseract/wireframe)，可交互式放置/传送，构建四维世界。
+        - 采用凸包算法渲染实心超立方体的三维胞，结合深度遮挡和线框叠加展示内部结构。
+        - 核心数学：4D球坐标视线方向、Gram-Schmidt正交基底、透视投影缩放、4D碰撞检测。
     -->
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-    <!-- 画布容器 -->
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
     <div id="canvas-container">
-        <canvas id="main-canvas"></canvas>
+      <canvas id="main-canvas"></canvas>
     </div>
 
-    <!-- HUD 信息面板 -->
+    <!-- HUD -->
     <div id="hud">
-        <div class="hud-section">
-            <div class="hud-title">4D 相机位置</div>
-            <div class="hud-row">
-                <span class="hud-label" style="color:#ff6b6b">x:</span>
-                <span id="hud-pos-x">0.00</span>
-            </div>
-            <div class="hud-row">
-                <span class="hud-label" style="color:#6bff6b">y:</span>
-                <span id="hud-pos-y">0.00</span>
-            </div>
-            <div class="hud-row">
-                <span class="hud-label" style="color:#6b6bff">z:</span>
-                <span id="hud-pos-z">0.00</span>
-            </div>
-            <div class="hud-row">
-                <span class="hud-label" style="color:#ffd700">w:</span>
-                <span id="hud-pos-w">0.00</span>
-            </div>
+      <div class="hud-panel">
+        <div class="hud-title">摄像机</div>
+        <div class="hud-row">
+          <span style="color: #ff6b6b">x</span> <span id="pos-x">0.00</span>
         </div>
-        <div class="hud-section">
-            <div class="hud-title">视线角度 (球坐标)</div>
-            <div class="hud-row">
-                <span class="hud-label">α:</span>
-                <span id="hud-alpha">0.0°</span>
-            </div>
-            <div class="hud-row">
-                <span class="hud-label">β:</span>
-                <span id="hud-beta">0.0°</span>
-            </div>
-            <div class="hud-row">
-                <span class="hud-label">γ:</span>
-                <span id="hud-gamma">0.0°</span>
-            </div>
+        <div class="hud-row">
+          <span style="color: #6bff6b">y</span> <span id="pos-y">0.00</span>
         </div>
+        <div class="hud-row">
+          <span style="color: #6b6bff">z</span> <span id="pos-z">0.00</span>
+        </div>
+        <div class="hud-row">
+          <span style="color: #ffd700">w</span> <span id="pos-w">0.00</span>
+        </div>
+      </div>
+      <div class="hud-panel">
+        <div class="hud-title">视线</div>
+        <div class="hud-row">
+          <span>α</span> <span id="angle-alpha">0.0°</span>
+        </div>
+        <div class="hud-row">
+          <span>β</span> <span id="angle-beta">0.0°</span>
+        </div>
+        <div class="hud-row">
+          <span>γ</span> <span id="angle-gamma">0.0°</span>
+        </div>
+      </div>
+      <div class="hud-panel" id="mode-indicator">
+        <div id="mode-text">4D视角</div>
+      </div>
     </div>
 
-    <!-- 操作提示面板 -->
-    <div id="help-panel">
-        <div class="help-title">操作说明</div>
-        <div class="help-grid">
-            <div><kbd>W</kbd><kbd>S</kbd></div> <div>沿 x 轴移动</div>
-            <div><kbd>A</kbd><kbd>D</kbd></div> <div>沿 y 轴移动</div>
-            <div><kbd>Z</kbd><kbd>X</kbd></div> <div>沿 z 轴移动</div>
-            <div><kbd>Q</kbd><kbd>E</kbd></div> <div>沿 w 轴移动</div>
-            <div><kbd>I</kbd><kbd>K</kbd></div> <div>调整 α 角</div>
-            <div><kbd>J</kbd><kbd>L</kbd></div> <div>调整 β 角</div>
-            <div><kbd>U</kbd><kbd>O</kbd></div> <div>调整 γ 角</div>
-        </div>
-        <div class="help-note">鼠标拖拽 → 旋转 3D 视图 &nbsp;|&nbsp; 滚轮 → 缩放</div>
+    <!-- 指令输入框（左下角） -->
+    <div id="cmd-container">
+      <span id="cmd-prompt">/</span>
+      <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <!-- 操作提示 -->
+    <div id="help">
+      <div class="help-title">操作</div>
+      <div class="help-content">
+        <div>W/S · 沿视线xy投影移动</div>
+        <div>A/D · 侧移</div>
+        <div>Q/E · z轴移动</div>
+        <div>Space/Shift · w轴移动</div>
+        <div>Alt · 切换鼠标控制模式</div>
+        <div>/ · 指令</div>
+        <div>鼠标拖拽/滚轮（根据模式）</div>
+      </div>
     </div>
 
     <!-- Three.js Import Map -->
     <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
         }
+      }
     </script>
 
-    <!-- 应用脚本 -->
     <script type="module" src="js/main.js"></script>
 
     <!-- 致谢 -->
     <div id="acknowledgment">
-        <p>
-            本项目使用 <a href="https://threejs.org/" target="_blank">Three.js</a> (MIT License) 进行3D渲染。
-            Four-dimensional perspective projection derived from principles of linear algebra and projective geometry.
-            Tesseract geometry based on the 4D hypercube (Schläfli symbol {4,3,3}).
-            AI 辅助编程：Claude (Anthropic) 协助代码生成与数学推导。
-        </p>
+      使用 <a href="https://threejs.org/" target="_blank">Three.js</a> (MIT
+      License) 渲染 · AI辅助编程：Claude (Anthropic) · 4D投影数学推导 ·
+      致谢：Julien Lemoine & Simon Viennot 的拓扑Sprouts研究启发
     </div>
-</body>
+  </body>
 </html>
