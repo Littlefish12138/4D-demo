@@ -56,7 +56,6 @@
 - `/setblock x y z w <blockname>`，表示在位置$(x,y,z,w)$放置一个超立方体，要求$x,y,z,w$都是整数，如果键入的$x,y,z,w$其中一个不是整数则不予执行
 - `/teleport <location> <rotation>`，其中`<location>`是必须参数，以`x y z w`格式表示四维坐标，`<rotation>`为可选参数，代表视角，分别为$\alpha,\beta,\gamma$，**使用角度作为单位**。如果没有输入`<rotation>`则沿用摄影机传送前地视角。传送命令把摄影机传送到位置$(x,y,z,w)$，顺便指定传送后视线矢量。参数之间使用空格分割。
   - 例子：命令`/teleport 5 4 2 1 36 154 22`表示将摄影机传送至$(5,4,2,1)$，并设置视线方向角$\alpha=36\degree,\beta=154\degree,\gamma=22\degree$
-- `/fill <location> <location> <blockname>`，其中两个`<location>`都是必须参数
 - `/list`，获取当前放置的所有方块和它们的坐标
 
 #### 超立方体与线框
