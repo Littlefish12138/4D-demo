@@ -1,7 +1,6 @@
 // main.js — 主循环、场景初始化、HUD更新
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { viewDirection, projectionBasis, project } from "./vec4.js";
 import { world } from "./blocks.js";
 import { createPlayer, movePlayer } from "./player.js";
@@ -10,6 +9,7 @@ import { createInput } from "./input.js";
 import {
   getBlockVertices,
   buildEdges,
+  updateTesseractMesh,
   updateWireframeLines,
 } from "./renderer.js";
 
@@ -185,42 +185,6 @@ function createRendererForBlock(block) {
   return obj;
 }
 
-function updateTesseractMeshInternal(obj, cam, d, basis) {
-  const vs = obj.vertices;
-  const proj = [];
-  let all = true;
-  for (const v of vs) {
-    const p = project(v, cam.position, d, basis, FOCAL);
-    if (!p) {
-      all = false;
-      break;
-    }
-    proj.push(p);
-  }
-  obj.mesh.visible = all;
-  obj.line.visible = all;
-  if (!all) return;
-
-  const newGeo = new ConvexGeometry(proj);
-  obj.mesh.geometry.dispose();
-  obj.mesh.geometry = newGeo;
-
-  const pos = obj.positions;
-  let idx = 0;
-  for (const [i, j] of obj.edges) {
-    const p1 = proj[i],
-      p2 = proj[j];
-    pos[idx] = p1.x;
-    pos[idx + 1] = p1.y;
-    pos[idx + 2] = p1.z;
-    pos[idx + 3] = p2.x;
-    pos[idx + 4] = p2.y;
-    pos[idx + 5] = p2.z;
-    idx += 6;
-  }
-  obj.lineGeo.attributes.position.needsUpdate = true;
-}
-
 // ---- 主循环 ----
 let lastTime = performance.now();
 
@@ -270,10 +234,9 @@ function animate(now) {
 
   for (const obj of blockRenderers) {
     if (obj.type === "tesseract") {
-      updateTesseractMeshInternal(obj, player, d, basis);
+      updateTesseractMesh(obj, player, d, basis, FOCAL);
     } else {
       updateWireframeLines(
-        null,
         obj.vertices,
         player,
         d,
