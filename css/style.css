@@ -86,7 +86,7 @@ body {
   border: 1px solid #666;
   border-radius: 4px;
   padding: 4px 10px;
-  width: 500px;
+  width: 600px;
 }
 #cmd-prompt {
   color: #ddd;
@@ -101,7 +101,7 @@ body {
   color: #fff;
   font-family: monospace;
   font-size: 16px;
-  width: 300px;
+  width: 600px;
   caret-color: #fff;
 }
 
@@ -223,7 +223,6 @@ body {
 #cmd-hints code {
   color: #ffd700;
   background: none;
-  font-family: monospace;
 }
 
 /* 当输入框聚焦时显示提示 */

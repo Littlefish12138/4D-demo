@@ -316,3 +316,6 @@ bindingRadios.forEach((radio) => {
     player.bindingMode = parseInt(e.target.value, 10);
   });
 });
+
+// 初始线框
+world.setBlock(2, 0, 0, 0, "wireframe");
