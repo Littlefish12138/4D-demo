@@ -146,6 +146,27 @@
     <div id="cmd-container">
       <span id="cmd-prompt">/</span>
       <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" />
+      <!-- 自动提示 -->
+      <div id="cmd-hints">
+        <div>
+          <code
+            >/setblock &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;w&gt;
+            &lt;blockname&gt;</code
+          >
+          — 放置方块（tesseract / wireframe）
+        </div>
+        <div>
+          <code
+            >/teleport &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;w&gt; &lt;alpha&gt;
+            &lt;beta&gt; &lt;gamma&gt;</code
+          >
+          — 传送到位置并设置视角
+        </div>
+        <div>
+          <code>/teleport &lt;x&gt; &lt;y&gt; &lt;z&gt; &lt;w&gt;</code> —
+          传送到位置，保持当前视角
+        </div>
+      </div>
     </div>
 
     <!-- 操作提示 -->

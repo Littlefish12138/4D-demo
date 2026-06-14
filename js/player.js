@@ -1,8 +1,3 @@
-// player.js — 4D相机状态、移动与碰撞
-
-import { vec4, add, scale, normalize } from "./vec4.js";
-import { world } from "./blocks.js";
-
 // player.js — 玩家状态与移动
 import { Vector4 } from "three";
 
